@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:frontend/core/constants/utils.dart';
+import 'package:frontend/features/auth/cubit/auth_cubit.dart';
+import 'package:frontend/features/home/cubit/task_cubit.dart';
 import 'package:frontend/features/home/pages/add_new_task_page.dart';
 import 'package:frontend/features/home/widgets/date_selector.dart';
 import 'package:frontend/features/home/widgets/task_card.dart';
+import 'package:intl/intl.dart';
 
 class HomePage extends StatefulWidget {
   static route() => MaterialPageRoute(builder: (context) => HomePage());
@@ -14,9 +18,13 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  DateTime selectedDate = DateTime.now();
+
   @override
   void initState() {
     super.initState();
+    final user = context.read<AuthCubit>().state as AuthLoggedIn;
+    context.read<TaskCubit>().getAllTasks(token: user.user.token);
   }
 
   @override
@@ -24,45 +32,81 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text("My Tasks"),
-        centerTitle: true,
         actions: [
           IconButton(
             onPressed: () {
               Navigator.push(context, AddNewTaskPage.route());
             },
-            icon: Icon(Icons.add),
+            icon: const Icon(Icons.add),
           ),
         ],
       ),
-
       body: Column(
         children: [
-          DateSelector(),
-          Row(
-            children: [
-              Expanded(
-                child: TaskCard(
-                  color: Color.fromRGBO(246, 222, 194, 1),
-                  headerText: 'headerText',
-                  description: "Hello heyyyy",
-                ),
-              ),
-              Container(
-                height: 10,
-                width: 10,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: strengthenColor(
-                    Color.fromRGBO(246, 222, 194, 1),
-                    0.68,
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(10.0),
-                child: Text("10:00 AM"),
-              ),
-            ],
+          DateSelector(
+            selectedDate: selectedDate,
+            onDateSelected: (date) {
+              setState(() {
+                selectedDate = date;
+              });
+            },
+          ),
+          Expanded(
+            child: BlocBuilder<TaskCubit, TaskState>(
+              builder: (context, state) {
+                if (state is TaskLoading) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (state is TaskError) {
+                  return Center(child: Text(state.error));
+                }
+                if (state is TaskLoaded) {
+                  final tasks = state.tasks.where((task) {
+                    return DateFormat('d').format(task.dueAt) ==
+                            DateFormat('d').format(selectedDate) &&
+                        task.dueAt.month == selectedDate.month &&
+                        task.dueAt.year == selectedDate.year;
+                  }).toList();
+
+                  return ListView.builder(
+                    itemCount: tasks.length,
+                    itemBuilder: (context, index) {
+                      final task = tasks[index];
+                      return Row(
+                        children: [
+                          Expanded(
+                            child: TaskCard(
+                              color: hexToColor(task.hexColor),
+                              headerText: task.title,
+                              description: task.description,
+                            ),
+                          ),
+                          Container(
+                            height: 10,
+                            width: 10,
+                            decoration: BoxDecoration(
+                              color: strengthenColor(
+                                const Color.fromRGBO(246, 222, 194, 1),
+                                0.69,
+                              ),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.all(12.0),
+                            child: Text(
+                              DateFormat.jm().format(task.dueAt),
+                              style: const TextStyle(fontSize: 17),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  );
+                }
+                return const SizedBox();
+              },
+            ),
           ),
         ],
       ),

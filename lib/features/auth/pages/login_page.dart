@@ -55,20 +55,24 @@ class _LoginPageState extends State<LoginPage> {
             child: Form(
               key: _formKey,
               child: Column(
-                spacing: 10,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
                     "Sign In.",
-                    style: Theme.of(context).textTheme.headlineLarge,
+                    style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                   ),
+                  const SizedBox(height: 30),
                   TextFormField(
-                    decoration: InputDecoration(hintText: "Email"),
+                    decoration: const InputDecoration(hintText: "Email"),
                     controller: emailController,
                   ),
+                  const SizedBox(height: 15),
                   TextFormField(
-                    decoration: InputDecoration(hintText: "Password"),
+                    decoration: const InputDecoration(hintText: "Password"),
                     controller: passwordController,
+                    obscureText: true,
                   ),
                   const SizedBox(height: 14),
                   ElevatedButton(

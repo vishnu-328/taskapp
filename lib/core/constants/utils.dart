@@ -15,3 +15,14 @@ List<DateTime> generateWeekDates(int weekOffset) {
 
   return List.generate(7, (index) => startOfWeek.add(Duration(days: index)));
 }
+
+String rgbToHex(Color color) {
+  final r = ((color.r * 255).round() & 0xff).toRadixString(16).padLeft(2, '0');
+  final g = ((color.g * 255).round() & 0xff).toRadixString(16).padLeft(2, '0');
+  final b = ((color.b * 255).round() & 0xff).toRadixString(16).padLeft(2, '0');
+  return '$r$g$b';
+}
+
+Color hexToColor(String hex) {
+  return Color(int.parse(hex, radix: 16) + 0xff000000);
+}
