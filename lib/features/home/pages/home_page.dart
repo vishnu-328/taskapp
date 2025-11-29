@@ -1,9 +1,13 @@
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:frontend/core/constants/utils.dart';
 import 'package:frontend/features/auth/cubit/auth_cubit.dart';
+import 'package:frontend/features/auth/repository/auth_local_repository.dart';
 import 'package:frontend/features/home/cubit/task_cubit.dart';
 import 'package:frontend/features/home/pages/add_new_task_page.dart';
+import 'package:frontend/features/home/repository/task_local_repository.dart';
+import 'package:frontend/features/home/repository/task_remote_repository.dart';
 import 'package:frontend/features/home/widgets/date_selector.dart';
 import 'package:frontend/features/home/widgets/task_card.dart';
 import 'package:intl/intl.dart';
@@ -19,12 +23,19 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   DateTime selectedDate = DateTime.now();
+  final taskLocalRepository = TaskLocalRepository();
+  final taskRemoteRepository = TaskRemoteRepository();
 
   @override
   void initState() {
     super.initState();
+    print("homepage");
     final user = context.read<AuthCubit>().state as AuthLoggedIn;
     context.read<TaskCubit>().getAllTasks(token: user.user.token);
+    Connectivity().onConnectivityChanged.listen((event) async {
+      print("sync task");
+      await TaskCubit().syncTasks(user.user.token);
+    });
   }
 
   @override

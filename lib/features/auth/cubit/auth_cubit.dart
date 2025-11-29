@@ -56,8 +56,8 @@ class AuthCubit extends Cubit<AuthState> {
     try {
       emit(AuthLoading());
       final userModel = await authRepository.getUserData();
-
       if (userModel != null) {
+        await authLocalRepository.insertUser(userModel);
         emit(AuthLoggedIn(userModel));
       } else {
         emit(AuthInitial());

@@ -78,8 +78,8 @@ class AuthRemoteRepository {
 
       return UserModel.fromJson(userData.body);
     } catch (e) {
-      print(e);
       final user = await authLocalRepository.getUser();
+      print(user);
       return user;
     }
   }

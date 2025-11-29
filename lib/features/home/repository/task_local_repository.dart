@@ -20,7 +20,14 @@ class TaskLocalRepository {
     final path = join(dbPath, "tasks.db");
     return await openDatabase(
       path,
-      version: 1,
+      version: 3,
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < newVersion) {
+          await db.execute(
+            'ALTER TABLE $tableName ADD COLUMN isSynced INTEGER NOT NULL',
+          );
+        }
+      },
       onCreate: (db, version) {
         return db.execute('''
           CREATE TABLE $tableName(
@@ -29,9 +36,10 @@ class TaskLocalRepository {
             description TEXT NOT NULL,
             hexColor TEXT NOT NULL,
             uid TEXT NOT NULL,
-            dueAt INTEGER NOT NULL,
-            createdAt INTEGER NOT NULL,
-            updatedAt INTEGER NOT NULL
+            dueAt TEXT NOT NULL, 
+            createdAt TEXT NOT NULL,
+            updatedAt TEXT NOT NULL,
+            isSynced INTEGER NOT NULL
           )
         ''');
       },
@@ -40,16 +48,19 @@ class TaskLocalRepository {
 
   Future<void> insertTask(TaskModel task) async {
     final db = await database;
-    await db.insert(tableName, task.toMap(),
-        conflictAlgorithm: ConflictAlgorithm.replace);
+    await db.delete(tableName, where: 'id = ?', whereArgs: [task.id]);
+    await db.insert(tableName, task.toMap());
   }
 
   Future<void> insertTasks(List<TaskModel> tasks) async {
     final db = await database;
     final batch = db.batch();
     for (final task in tasks) {
-      batch.insert(tableName, task.toMap(),
-          conflictAlgorithm: ConflictAlgorithm.replace);
+      batch.insert(
+        tableName,
+        task.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
     }
     await batch.commit(noResult: true);
   }
@@ -61,5 +72,34 @@ class TaskLocalRepository {
       return result.map((e) => TaskModel.fromMap(e)).toList();
     }
     return [];
+  }
+
+  Future<List<TaskModel>> getUnsyncedTasks() async {
+    final db = await database;
+    final result = await db.query(
+      tableName,
+      where: "isSynced = ?",
+      whereArgs: [0],
+    );
+    print("tasks $result");
+    if (result.isNotEmpty) {
+      final rlist = result.map((e) => TaskModel.fromMap(e)).toList();
+      // for (final temp in rlist) {
+      //   await updateRowValue(temp.id, 0);
+      // }
+      return rlist;
+    }
+    return [];
+  }
+
+  Future<void> updateRowValue(String id, int newValue) async {
+    final db = await database;
+    print("updateing id $id");
+    await db.update(
+      tableName,
+      {"isSynced": newValue},
+      where: 'id=?',
+      whereArgs: [id],
+    );
   }
 }

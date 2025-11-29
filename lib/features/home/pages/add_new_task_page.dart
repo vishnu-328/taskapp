@@ -7,7 +7,8 @@ import 'package:frontend/features/home/pages/home_page.dart';
 import 'package:intl/intl.dart';
 
 class AddNewTaskPage extends StatefulWidget {
-  static route() => MaterialPageRoute(builder: (context) => const AddNewTaskPage());
+  static route() =>
+      MaterialPageRoute(builder: (context) => const AddNewTaskPage());
   const AddNewTaskPage({super.key});
 
   @override
@@ -25,12 +26,13 @@ class _AddNewTaskPageState extends State<AddNewTaskPage> {
     if (_formKey.currentState!.validate()) {
       final user = context.read<AuthCubit>().state as AuthLoggedIn;
       await context.read<TaskCubit>().createNewTask(
-            title: titleController.text.trim(),
-            description: descriptionController.text.trim(),
-            color: selectedColor,
-            token: user.user.token,
-            dueAt: selectedDate,
-          );
+        uid: user.user.id,
+        title: titleController.text.trim(),
+        description: descriptionController.text.trim(),
+        color: selectedColor,
+        token: user.user.token,
+        dueAt: selectedDate,
+      );
     }
   }
 
@@ -74,9 +76,9 @@ class _AddNewTaskPageState extends State<AddNewTaskPage> {
       body: BlocConsumer<TaskCubit, TaskState>(
         listener: (context, state) {
           if (state is TaskError) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(state.error)),
-            );
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(state.error)));
           } else if (state is TaskActionSuccess) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text("Task created successfully!")),
@@ -134,19 +136,14 @@ class _AddNewTaskPageState extends State<AddNewTaskPage> {
                         });
                       },
                       color: selectedColor,
-                      pickersEnabled: const {
-                        ColorPickerType.wheel: true,
-                      },
+                      pickersEnabled: const {ColorPickerType.wheel: true},
                     ),
                     const SizedBox(height: 20),
                     ElevatedButton(
                       onPressed: createTask,
                       child: const Text(
                         "SUBMIT",
-                        style: TextStyle(
-                          fontSize: 18,
-                          color: Colors.white,
-                        ),
+                        style: TextStyle(fontSize: 18, color: Colors.white),
                       ),
                     ),
                   ],

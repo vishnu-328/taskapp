@@ -14,6 +14,7 @@ class TaskCubit extends Cubit<TaskState> {
 
   Future<void> createNewTask({
     required String title,
+    required String uid,
     required String description,
     required Color color,
     required String token,
@@ -22,6 +23,7 @@ class TaskCubit extends Cubit<TaskState> {
     try {
       emit(TaskLoading());
       final taskModel = await taskRemoteRepository.createTask(
+        uid: uid,
         title: title,
         description: description,
         hexColor: rgbToHex(color),
@@ -42,7 +44,29 @@ class TaskCubit extends Cubit<TaskState> {
       final tasks = await taskRemoteRepository.getTasks(token: token);
       emit(TaskLoaded(tasks));
     } catch (e) {
+      print("error $e");
       emit(TaskError(e.toString()));
+    }
+  }
+
+  Future<void> syncTasks(String token) async {
+    try {
+      final unsyncedTasks = await taskLocalRepository.getUnsyncedTasks();
+      if (unsyncedTasks.isNotEmpty) {
+        final isSynced = await taskRemoteRepository.sync(
+          token: token,
+          tasks: unsyncedTasks,
+        );
+        print("is sync $isSynced");
+        if (isSynced) {
+          print("synced done");
+          for (final task in unsyncedTasks) {
+            await taskLocalRepository.updateRowValue(task.id, 1);
+          }
+        }
+      }
+    } catch (e) {
+      print("error $e");
     }
   }
 }

@@ -1,6 +1,8 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'dart:convert';
 
+import 'package:frontend/models/task_model.dart';
+
 class UserModel {
   final String id;
   final String email;
@@ -41,8 +43,8 @@ class UserModel {
       'email': email,
       'name': name,
       'token': token,
-      'createdAt': createdAt,
-      'updatedAt': updatedAt,
+      'createdAt': createdAt.toIso8601String(),
+      'updatedAt': updatedAt.toIso8601String(),
     };
   }
 
@@ -52,8 +54,8 @@ class UserModel {
       email: map['email'] ?? "",
       name: map['name'] ?? "",
       token: map['token'] ?? "",
-      createdAt: DateTime.parse(map['createdAt']),
-      updatedAt: DateTime.parse(map['updatedAt']),
+      createdAt: TaskModel.parseDate(map['createdAt']),
+      updatedAt: TaskModel.parseDate(map['updatedAt']),
     );
   }
 
